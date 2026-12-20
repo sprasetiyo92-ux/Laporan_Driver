@@ -14,26 +14,27 @@
 <link rel="manifest" href="manifest.json">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#111315;--card:#1a1d20;--field:#23272b;--line:#2e3338;--ink:#f3f4f5;--mute:#9aa3ab;--or:#ff7820;--or-ink:#1a0d00;--ok:#3fb950;--warn:#e3a008;--bad:#f0503c}
+:root{color-scheme:dark;--bg:#111315;--card:#1a1d20;--field:#23272b;--line:#2e3338;--ink:#f3f4f5;--mute:#9aa3ab;--ph:#6b737b;--glass:rgba(17,19,21,.94);--or:#ff7820;--or-ink:#1a0d00;--ok:#3fb950;--warn:#e3a008;--bad:#f0503c;--shadow:none}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f2f3f5;--card:#fff;--field:#f1f3f5;--line:#e3e6ea;--ink:#14171a;--mute:#5f6873;--ph:#9aa1a9;--glass:rgba(242,243,245,.94);--ok:#1a7f37;--warn:#9a6700;--bad:#cf222e;--shadow:0 1px 2px rgba(16,24,40,.05)}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0;color:var(--ink);font:16px/1.45 Inter,-apple-system,system-ui,sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:5;background:rgba(17,19,21,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+header{background:#111315;color:#f3f4f5;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;border-bottom:3px solid var(--or)}
 .bar{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px}
 .bar img{width:34px;height:34px}
 .bar div{flex:1;line-height:1.2}
 .bar b{display:block;font-size:16px}
-.bar small{color:var(--mute);font-size:12px}
+.bar small{color:#a8b0b8;font-size:12px}
 .bar time{font-size:13px;color:var(--mute);white-space:nowrap}
 main{max-width:560px;margin:0 auto;padding:12px 12px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
 .card h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 12px;letter-spacing:.02em}
 label{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
 label:first-of-type{margin-top:0}
 input,select,textarea{width:100%;background:var(--field);border:1px solid transparent;border-radius:12px;padding:12px 14px;font-size:16px;min-height:48px;outline:none;transition:border-color .15s}
 input:focus,select:focus,textarea:focus{border-color:var(--or)}
-input::placeholder,textarea::placeholder{color:#6b737b}
+input::placeholder,textarea::placeholder{color:var(--ph)}
 #pin::placeholder{letter-spacing:0;font-size:16px}
 textarea{min-height:96px;resize:vertical}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
@@ -47,14 +48,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 .names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .names button{min-height:52px;font-weight:500}
 .names button.on{background:var(--or);color:var(--or-ink);font-weight:600}
-.me{display:flex;align-items:center;gap:12px}
-.me .av{width:44px;height:44px;border-radius:50%;background:var(--or);color:var(--or-ink);display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
-.me div{flex:1}
-.me small{display:block;color:var(--mute);font-size:12px}
-.me b{font-size:18px}
+.hero{max-width:560px;margin:14px auto 0;display:flex;align-items:center;gap:12px}
+.hero .av{width:48px;height:48px;border-radius:50%;background:var(--or);color:var(--or-ink);display:grid;place-items:center;font-weight:700;font-size:20px;flex:none}
+.hero div{flex:1;line-height:1.25}
+.hero small{display:block;color:#a8b0b8;font-size:13px}
+.hero b{font-size:20px;font-weight:700}
+.hero button{min-height:34px;padding:0 12px;border-radius:17px;background:#23272b;color:#f3f4f5;font-size:13px;font-weight:500}
 
 /* chips */
-.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;min-height:40px;border-radius:20px;padding:0 14px;font-weight:500;font-size:14px;background:var(--field)}
 .chips button.on{background:var(--or);color:var(--or-ink);font-weight:600}
@@ -101,10 +103,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 .sum .big.neg span:last-child{color:var(--bad)}
 
 /* tabs */
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px;gap:4px}
-.tabs button{min-height:44px;background:transparent;color:var(--mute);font-weight:600;border-radius:10px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px;margin-bottom:12px;gap:6px;box-shadow:var(--shadow)}
+.tabs button{min-height:58px;background:transparent;color:var(--mute);font-weight:600;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:10px;text-align:left;line-height:1.2}
+.tabs button::before{content:attr(data-n);width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
 .tabs button.on{background:var(--field);color:var(--ink)}
-.tabs button i{font-style:normal;font-weight:500;color:var(--ok);font-size:13px;margin-left:6px}
+.tabs button.on::before{border-color:var(--or);color:var(--or)}
+.tabs button.done::before{background:var(--ok);border-color:var(--ok);color:#fff}
+.tabs button i{display:block;font-style:normal;font-weight:500;color:var(--mute);font-size:12px}
+.tabs button.done i{color:var(--ok)}
 .dateline{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--mute);margin:-4px 4px 12px}
 .dateline input:disabled{opacity:.7}
 .dateline input{width:auto;min-height:36px;padding:4px 10px;font-size:14px;background:var(--card);border:1px solid var(--line)}
@@ -133,17 +139,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 .rw{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:14px}
 .rw b{font-size:15px}.rw span{color:var(--mute)}.rw .r{text-align:right}
 /* bottom bar */
-.foot{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(17,19,21,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 .foot div{max-width:560px;margin:0 auto}
 .foot button{width:100%;min-height:54px;font-size:17px}
 .foot button:disabled{opacity:.6}
 
 /* toast */
-.toast{position:fixed;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top));z-index:9;max-width:536px;margin:0 auto;padding:14px 16px;border-radius:14px;font-size:15px;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.4);transform:translateY(-12px);opacity:0;pointer-events:none;transition:.2s}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:9;max-width:536px;margin:0 auto;padding:14px 16px;border-radius:14px;font-size:15px;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.4);transform:translateY(12px);opacity:0;pointer-events:none;transition:.2s}
 .toast.on{transform:none;opacity:1}
 .toast.ok{background:#173d22;color:#bff5c9}
 .toast.err{background:#4a1a14;color:#ffd2cb}
-.toast.info{background:#2a2f34;color:var(--ink)}
+.toast.info{background:#2a2f34;color:#f1f3f5}
+#kendalaBox label{margin-top:12px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -151,8 +158,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 <header><div class="bar">
   <img src="logo.png" alt="Logo PT Gantengnyajatim">
   <div><b>Laporan Driver</b><small>PT Gantengnyajatim</small></div>
-  
-</div></header>
+</div>
+<div class="hero hide" id="meCard"><div class="av" id="av"></div><div><small id="sapa">Selamat datang</small><b id="meName"></b></div><button type="button" id="riwayat">Riwayat</button><button type="button" id="ganti">Ganti</button></div>
+</header>
 
 <main>
   <!-- Driver -->
@@ -167,15 +175,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
     <p class="note" id="pinNote">PIN diberikan oleh admin. Cukup sekali, nanti diingat di HP ini.</p>
     <div class="two" style="margin-top:12px"><button type="button" id="pinBack">Ganti nama</button><button type="button" class="pri" id="pinGo">Masuk</button></div>
   </section>
-  <section class="card hide" id="meCard">
-    <div class="me"><div class="av" id="av"></div><div><small>Driver</small><b id="meName"></b></div><button class="ghost" id="riwayat">Riwayat</button><button class="ghost" id="ganti">Ganti</button></div>
-  </section>
+
 
   <div class="dateline"><span>Tanggal berangkat</span><input id="tanggal" type="date" aria-label="Tanggal tugas"></div>
 
   <div class="tabs" role="tablist">
-    <button type="button" id="tBer" role="tab">Berangkat<i id="okBer"></i></button>
-    <button type="button" id="tPul" role="tab">Pulang<i id="okPul"></i></button>
+    <button type="button" id="tBer" role="tab" data-n="1"><span>Berangkat<i id="okBer">Belum absen</i></span></button>
+    <button type="button" id="tPul" role="tab" data-n="2"><span>Pulang<i id="okPul">Belum absen</i></span></button>
   </div>
 
   <section class="card fin hide" id="finCard">
@@ -284,7 +290,7 @@ function drawDriver(){
   ["main > .dateline","main > .tabs"].forEach(q=>{const el=document.querySelector(q);if(el)el.style.display=masuk?"":"none"});
   ["pBer","pPul","finCard"].forEach(i=>$(i).style.display=masuk?"":"none");
   document.querySelector(".foot").style.display=masuk?"":"none";
-  if(chosen){$("meName").textContent=n;$("av").textContent=n.charAt(0).toUpperCase()}
+  if(n){$("meName").textContent=n;$("av").textContent=n.charAt(0).toUpperCase();const h=new Date().getHours();$("sapa").textContent=(h<11?"Selamat pagi":h<15?"Selamat siang":h<18?"Selamat sore":"Selamat malam")}
 }
 let durLain=false;
 function drawDur(){const v=$("durasi").value.trim();if(v&&!DUR.includes(v))durLain=true;document.querySelectorAll("#durChips button").forEach(b=>b.classList.toggle("on",b.dataset.d==="__lain"?durLain:(!durLain&&b.dataset.d===v)));$("durasi").classList.toggle("hide",!durLain)}
@@ -292,7 +298,8 @@ function drawKond(){document.querySelectorAll("#kondisi button").forEach(b=>b.cl
 function drawAbsen(){
   const b=$("jamBer").value,p=$("jamPul").value;
   $("stBer").classList.toggle("hide",!b);$("stPul").classList.toggle("hide",!p);
-  $("okBer").textContent=b;$("okPul").textContent=p;
+  $("okBer").textContent=b?"Jam "+b:"Belum absen";$("okPul").textContent=p?"Jam "+p:"Belum absen";
+  $("tBer").classList.toggle("done",!!b);$("tPul").classList.toggle("done",!!p);
   if(!state.tab)state.tab=b?"pul":"ber";
   const ber=state.tab==="ber";
   const fin=state.selesai;
@@ -323,7 +330,7 @@ function hitung(){
   const tot=costs.reduce((s,c)=>s+(+c.nominal||0),0)+(+sent.total||0),saku=num($("saku").value),sisa=saku-tot;
   $("vTotal").textContent=rp(tot);
   $("rowSent").classList.toggle("hide",!sent.total);$("vSent").textContent=rp(sent.total);
-  $("vSaku").textContent=saku?rp(saku):"-";$("vSisa").textContent=saku?rp(sisa):"-";$("rowSisa").classList.toggle("neg",saku>0&&sisa<0);
+  $("vSaku").textContent=saku?rp(saku):"-";$("vSisa").textContent=saku?rp(sisa):"-";$("vSisa").style.color=saku?"":"var(--mute)";$("rowSisa").classList.toggle("neg",saku>0&&sisa<0);
 }
 
 /* ---------- draft (disimpan di HP) ---------- */
@@ -458,7 +465,7 @@ function kirim(okMsg){
 let pulangKirim=false;
 $("save").onclick=()=>{
   if(!driverName())return kirim();
-  if(state.tab==="ber"&&!$("jamBer").value){$("jamBer").value=hm();drawAbsen();saveDraft();return kirim("Absen berangkat "+$("jamBer").value+" terkirim")}
+  if(state.tab==="ber"&&!$("jamBer").value){$("jamBer").value=hm();state.tab="pul";drawAbsen();saveDraft();scrollTo(0,0);return kirim("Absen berangkat "+$("jamBer").value+" terkirim")}
   if(state.tab==="pul"&&!$("jamPul").value){pulangKirim=true;state.tglPulang=today;$("jamPul").value=hm();drawAbsen();saveDraft();return kirim("Absen pulang "+$("jamPul").value+" dan laporan terkirim")}
   kirim("Perubahan terkirim");
 };
