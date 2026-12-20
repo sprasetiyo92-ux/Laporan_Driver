@@ -197,7 +197,10 @@ function kirim(okMsg){
   const ok=r=>{done();sent={key:skey(),total:+(r&&r.total)||0};try{localStorage.setItem("gj-sent",JSON.stringify(sent))}catch(e){}costs=[];drawCosts();saveDraft();st((okMsg||"Laporan terkirim")+". Terima kasih!","ok")};
   const fail=m=>{done();st("Gagal mengirim: "+(m||"periksa sinyal internet")+". Data masih ada di layar, coba kirim lagi.","err")};
   fetch(EXEC,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)})
-    .then(r=>r.json()).then(r=>r&&r.ok?ok(r):fail(r&&r.error)).catch(()=>fail());
+    .then(r=>r.text()).then(t=>{let j=null;try{j=JSON.parse(t)}catch(e){}
+      if(j)return j.ok?ok(j):fail(j.error);
+      fail(/doPost/i.test(t)?"server belum diperbarui (kode 1)":"server menjawab tidak sesuai (kode 2)")})
+    .catch(()=>fail("tidak tersambung ke server (kode 3)"));
 }
 $("btnBer").onclick=()=>{$("jamBer").value=hm();saveDraft();kirim("Absen berangkat jam "+$("jamBer").value+" terkirim")};
 $("btnPul").onclick=()=>{$("jamPul").value=hm();saveDraft();kirim("Absen pulang jam "+$("jamPul").value+" terkirim")};
