@@ -126,6 +126,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 .fin p{color:var(--mute);margin:0 0 16px;font-size:15px}
 .fin dl{display:grid;grid-template-columns:auto auto;gap:6px 16px;justify-content:center;text-align:left;margin:0 0 20px;font-size:15px}
 .fin dt{color:var(--mute)}.fin dd{margin:0;font-weight:600}
+.queue{max-width:560px;margin:0 auto 8px;font-size:13px;color:#ffd9a8;background:#3a2a12;border-radius:10px;padding:8px 12px}
+.sheet{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--card);width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h2{font-size:18px;margin:0 0 12px}
+.rw{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:14px}
+.rw b{font-size:15px}.rw span{color:var(--mute)}.rw .r{text-align:right}
 /* bottom bar */
 .foot{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(17,19,21,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 .foot div{max-width:560px;margin:0 auto}
@@ -162,7 +168,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
     <div class="two" style="margin-top:12px"><button type="button" id="pinBack">Ganti nama</button><button type="button" class="pri" id="pinGo">Masuk</button></div>
   </section>
   <section class="card hide" id="meCard">
-    <div class="me"><div class="av" id="av"></div><div><small>Driver</small><b id="meName"></b></div><button class="ghost" id="ganti">Ganti</button></div>
+    <div class="me"><div class="av" id="av"></div><div><small>Driver</small><b id="meName"></b></div><button class="ghost" id="riwayat">Riwayat</button><button class="ghost" id="ganti">Ganti</button></div>
   </section>
 
   <div class="dateline"><span>Tanggal berangkat</span><input id="tanggal" type="date" aria-label="Tanggal tugas"></div>
@@ -234,7 +240,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
   </div>
 </main>
 
-<div class="foot"><div><button class="pri" id="save">Absen berangkat</button></div></div>
+<div class="foot"><div class="queue hide" id="queue"></div><div><button class="pri" id="save">Absen berangkat</button></div></div>
+<div class="sheet hide" id="sheet"><div><h2>Riwayat laporan</h2><div id="rwList"></div><button id="rwClose" style="width:100%;margin-top:12px">Tutup</button></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -255,7 +262,7 @@ const pad=n=>String(n).padStart(2,"0");
 const d0=new Date(),today=`${d0.getFullYear()}-${pad(d0.getMonth()+1)}-${pad(d0.getDate())}`;
 const hm=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
 
-let state={driver:"",pin:"",kondisi:"",tab:"",tglPulang:"",selesai:false},kmFoto={A:"",B:""},costs=[],sent={key:"",total:0},sending=false;
+let state={driver:"",pin:"",trip:1,kondisi:"",tab:"",tglPulang:"",selesai:false},kmFoto={A:"",B:""},costs=[],sent={key:"",total:0},sending=false;
 
 /* ---------- render pieces ---------- */
 $("names").innerHTML=DRIVERS.map(d=>`<button type="button" data-n="${d}">${d}</button>`).join("")+`<button type="button" data-n="__lain">Lainnya</button>`;
@@ -309,7 +316,7 @@ function drawItems(){
   </div>`).join(""):`<p class="empty">Belum ada biaya. Pilih jenis biaya di atas.</p>`;
   hitung();
 }
-const skey=()=>$("tanggal").value+"|"+driverName();
+const skey=()=>$("tanggal").value+"|"+driverName()+"|"+state.trip;
 function loadSent(){try{const o=JSON.parse(localStorage.getItem("gj-sent")||"{}");sent=o.key===skey()?o:{key:skey(),total:0}}catch(e){sent={key:skey(),total:0}}}
 function hitung(){
   if(sent.key!==skey())loadSent();
@@ -320,11 +327,11 @@ function hitung(){
 }
 
 /* ---------- draft (disimpan di HP) ---------- */
-function saveDraft(){try{const o={driver:state.driver,pin:state.pin,kondisi:state.kondisi,tglPulang:state.tglPulang,selesai:state.selesai};TXT.forEach(f=>o[f]=$(f).value);localStorage.setItem("gj-draft",JSON.stringify(o))}catch(e){}}
+function saveDraft(){try{const o={driver:state.driver,pin:state.pin,trip:state.trip,kondisi:state.kondisi,tglPulang:state.tglPulang,selesai:state.selesai};TXT.forEach(f=>o[f]=$(f).value);localStorage.setItem("gj-draft",JSON.stringify(o))}catch(e){}}
 try{const o=JSON.parse(localStorage.getItem("gj-draft")||"{}");
   state.driver=o.driver||"";state.pin=o.pin||"";$("driverLain").value=o.driverLain||"";
   // Trip yang sudah berangkat tetap dibuka sampai absen pulang, walau sudah ganti hari
-  if(o.tanggal===today||(o.jamBer&&!o.selesai)||o.selesai){TXT.forEach(f=>{if(o[f]!=null)$(f).value=o[f]});state.kondisi=o.kondisi||"";state.tglPulang=o.tglPulang||"";state.selesai=!!o.selesai}
+  if(o.tanggal===today||(o.jamBer&&!o.selesai)||o.selesai){TXT.forEach(f=>{if(o[f]!=null)$(f).value=o[f]});state.kondisi=o.kondisi||"";state.tglPulang=o.tglPulang||"";state.selesai=!!o.selesai;state.trip=o.trip||1}
 }catch(e){}
 if(!$("tanggal").value)$("tanggal").value=today;
 
@@ -337,9 +344,9 @@ $("pinGo").onclick=()=>{const n=driverName(),p=$("pin").value.trim();
   if(!n){$("pinNote").textContent="Tulis nama driver dulu.";return}
   if(p.length<4){$("pinNote").textContent="PIN terdiri dari 4 angka.";return}
   $("pinGo").disabled=true;$("pinNote").textContent="Memeriksa PIN...";
-  const lolos=()=>{$("pinGo").disabled=false;state.pin=p;$("pin").value="";$("pinNote").textContent="PIN diberikan oleh admin. Cukup sekali, nanti diingat di HP ini.";drawDriver();drawAbsen();saveDraft();ambilJadwal()};
+  const lolos=()=>{$("pinGo").disabled=false;state.pin=p;$("pin").value="";$("pinNote").textContent="PIN diberikan oleh admin. Cukup sekali, nanti diingat di HP ini.";drawDriver();drawAbsen();saveDraft();pulihkan()};
   fetch(EXEC+"?action=cek&driver="+encodeURIComponent(n)+"&pin="+encodeURIComponent(p)).then(r=>r.text()).then(t=>{let j=null;try{j=JSON.parse(t)}catch(e){}
-    if(j&&j.ok===false){$("pinGo").disabled=false;$("pinNote").textContent="PIN salah. Coba lagi atau tanyakan ke admin.";return}
+    if(j&&j.ok===false){$("pinGo").disabled=false;$("pinNote").textContent=j.kunci?j.error:"PIN salah. Coba lagi atau tanyakan ke admin.";return}
     lolos()}).catch(()=>{$("pinGo").disabled=false;$("pinNote").textContent="Tidak tersambung. Periksa sinyal lalu coba lagi."})};
 $("ganti").onclick=()=>{state.driver="";state.pin="";drawDriver();saveDraft();window.scrollTo({top:0,behavior:"smooth"})};
 $("durChips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
@@ -348,12 +355,13 @@ $("durChips").addEventListener("click",e=>{const b=e.target.closest("button");if
 ["A","B"].forEach(k=>{$("bKm"+k).onclick=()=>$("fKm"+k).click();$("fKm"+k).addEventListener("change",async e=>{if(!e.target.files[0])return;
   try{kmFoto[k]=await shrink(e.target.files[0]);drawKm()}catch(err){toast("Foto tidak bisa dibaca, coba foto lain.","err")}e.target.value=""})});
 $("baru").onclick=()=>{["unit","order","rute","durasi","jamBer","kmAwal","jamPul","kmAkhir","kegiatan","kendala","saku"].forEach(f=>$(f).value="");
+  state.trip=($("tanggal").value===today?(state.trip||1)+1:1);
   $("tanggal").value=today;state.kondisi="";state.tglPulang="";state.selesai=false;state.tab="ber";durLain=false;costs=[];kmFoto={A:"",B:""};
   try{localStorage.removeItem("gj-sent")}catch(e){}sent={key:"",total:0};
   drawDur();drawKond();drawKm();drawItems();drawAbsen();saveDraft();ambilJadwal();window.scrollTo({top:0})};
 let jq="";
 function ambilJadwal(){const n=driverName(),t=$("tanggal").value,k=n+"|"+t;
-  if(!n||!state.pin||!t||$("jamBer").value||state.selesai||jq===k)return;jq=k;
+  if(!n||!state.pin||!t||$("jamBer").value||state.selesai||state.trip>1||jq===k)return;jq=k;
   fetch(EXEC+"?action=jadwal&driver="+encodeURIComponent(n)+"&tanggal="+t).then(r=>r.json()).then(j=>{
     if(!j||!j.ok||jq!==k||$("jamBer").value)return;let isi=false;
     if(j.unit&&!$("unit").value){$("unit").value=j.unit;isi=true}
@@ -383,26 +391,68 @@ function shrink(file){return new Promise((res,rej)=>{const fr=new FileReader();f
 
 let tt;function toast(m,c){clearTimeout(tt);const t=$("toast");if(!m){t.classList.remove("on");return}t.textContent=m;t.className="toast on "+(c||"info");if(c!=="info")tt=setTimeout(()=>t.classList.remove("on"),4500)}
 
+/* ---------- antrean kirim ulang ---------- */
+function antrean(){try{return JSON.parse(localStorage.getItem("gj-outbox")||"[]")}catch(e){return memQ}}
+let memQ=[];
+function simpanAntrean(q){memQ=q;try{localStorage.setItem("gj-outbox",JSON.stringify(q))}catch(e){try{localStorage.setItem("gj-outbox",JSON.stringify(q.map(x=>({...x,fotoKmAwal:"",fotoKmAkhir:"",biaya:x.biaya.map(c=>({...c,foto:""}))}))))}catch(e2){}}}
+function tambahAntrean(d){const q=antrean();q.push(d);simpanAntrean(q);setTimeout(kirimAntrean,15000)}
+function drawAntrean(){const n=antrean().length;$("queue").classList.toggle("hide",!n);$("queue").textContent=n+" laporan menunggu sinyal. Akan terkirim otomatis, jangan hapus data browser."}
+let flushing=false;
+function kirimAntrean(){const q=antrean();drawAntrean();if(!q.length||flushing)return;flushing=true;
+  fetch(EXEC,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(q[0])}).then(r=>r.text()).then(t=>{flushing=false;let j=null;try{j=JSON.parse(t)}catch(e){}
+    if(!j){setTimeout(kirimAntrean,20000);return}
+    const rest=antrean().slice(1);simpanAntrean(rest);drawAntrean();
+    if(j.ok){if(q[0].rid&&skey()===q[0].tanggal+"|"+q[0].driver+"|"+(q[0].trip||1)){sent={key:skey(),total:+j.total||0};try{localStorage.setItem("gj-sent",JSON.stringify(sent))}catch(e){}hitung()}
+      if(!rest.length)toast("Laporan yang tertunda sudah terkirim.","ok")}
+    else toast("Laporan tertunda ditolak: "+(j.error||"")+". Hubungi admin.","err");
+    if(rest.length)kirimAntrean()}).catch(()=>{flushing=false;setTimeout(kirimAntrean,20000)})}
+addEventListener("online",kirimAntrean);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)kirimAntrean()});
+
+/* ---------- pulihkan trip dari server ---------- */
+function pulihkan(){const n=driverName();if(!n||!state.pin||$("jamBer").value||state.selesai){ambilJadwal();return}
+  fetch(EXEC+"?action=aktif&driver="+encodeURIComponent(n)+"&pin="+encodeURIComponent(state.pin)).then(r=>r.json()).then(j=>{
+    const t=j&&j.ok&&j.trip;if(!t||$("jamBer").value){ambilJadwal();return}
+    $("tanggal").value=t.tanggal;state.trip=t.trip||1;
+    [["unit","unit"],["order","order"],["rute","rute"],["durasi","durasi"],["jamBer","jamBer"]].forEach(([f,k])=>{if(t[k])$(f).value=t[k]});
+    if(t.kmAwal)$("kmAwal").value=fmt(num(t.kmAwal));if(t.saku)$("saku").value=fmt(num(t.saku));
+    sent={key:skey(),total:+t.total||0};try{localStorage.setItem("gj-sent",JSON.stringify(sent))}catch(e){}
+    state.tab="pul";drawDur();drawAbsen();hitung();saveDraft();toast("Trip yang sedang berjalan sudah dipulihkan.","ok")
+  }).catch(()=>ambilJadwal())}
+
+/* ---------- riwayat ---------- */
+$("riwayat").onclick=()=>{$("sheet").classList.remove("hide");$("rwList").innerHTML='<p class="empty">Memuat...</p>';
+  fetch(EXEC+"?action=riwayat&driver="+encodeURIComponent(driverName())+"&pin="+encodeURIComponent(state.pin)).then(r=>r.json()).then(j=>{
+    if(!j||!j.ok){$("rwList").innerHTML='<p class="empty">Riwayat belum bisa dibuka.</p>';return}
+    $("rwList").innerHTML=j.list.length?j.list.map(x=>`<div class="rw"><b>${esc(x.tanggal)} &middot; ${esc(x.unit||"-")}</b><b class="r">${rp(x.total)}</b>
+      <span>${esc(x.order||"-")} &middot; ${esc(x.berangkat||"-")} - ${esc(x.pulang||"belum pulang")}</span><span class="r">${x.sisa!==""&&x.sisa!=null?"Sisa "+rp(+x.sisa):""}</span></div>`).join(""):'<p class="empty">Belum ada laporan.</p>'
+  }).catch(()=>{$("rwList").innerHTML='<p class="empty">Tidak tersambung. Coba lagi nanti.</p>'})};
+$("rwClose").onclick=()=>$("sheet").classList.add("hide");
+$("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")$("sheet").classList.add("hide")});
+
 /* ---------- kirim ---------- */
 function kirim(okMsg){
   const name=driverName();
   if(!name){toast(state.driver==="__lain"?"Tulis nama driver dulu.":"Pilih nama driver dulu.","err");window.scrollTo({top:0,behavior:"smooth"});return false}
   if(sending)return false;sending=true;$("save").disabled=true;
   toast("Mengirim...","info");
-  const data={driver:name,pin:state.pin,kondisi:state.kondisi};
+  const data={driver:name,pin:state.pin,trip:state.trip,rid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),kondisi:state.kondisi};
   ["tanggal","unit","order","rute","durasi","jamBer","jamPul","kegiatan","kendala"].forEach(f=>data[f]=$(f).value.trim());
   ["kmAwal","kmAkhir","saku"].forEach(f=>data[f]=$(f).value?String(num($(f).value)):"");
   data.tglPulang=state.tglPulang;data.fotoKmAwal=kmFoto.A;data.fotoKmAkhir=kmFoto.B;
   data.biaya=costs.filter(c=>c.nominal>0||c.foto).map(c=>({kat:c.kat,nominal:c.nominal||0,ket:c.ket||"",foto:c.foto||""}));
   const done=()=>{sending=false;$("save").disabled=false};
-  const ok=r=>{done();sent={key:skey(),total:+(r&&r.total)||0};try{localStorage.setItem("gj-sent",JSON.stringify(sent))}catch(e){}costs=[];kmFoto={A:"",B:""};drawKm();if($("jamPul").value&&pulangKirim)state.selesai=true;pulangKirim=false;drawItems();drawAbsen();saveDraft();toast((okMsg||"Laporan terkirim")+". Terima kasih.","ok")};
+  const ok=r=>{done();sent={key:skey(),total:+(r&&r.total)||0};try{localStorage.setItem("gj-sent",JSON.stringify(sent))}catch(e){}costs=[];kmFoto={A:"",B:""};drawKm();if($("jamPul").value&&pulangKirim)state.selesai=true;pulangKirim=false;drawItems();drawAbsen();saveDraft();toast(r&&r.antre?"Sinyal lemah. Laporan disimpan di HP dan akan terkirim otomatis saat ada sinyal.":(okMsg||"Laporan terkirim")+". Terima kasih.",r&&r.antre?"info":"ok");if(r&&r.antre)setTimeout(()=>toast(""),5000);drawAntrean()};
+  const antre=()=>{tambahAntrean(data);const n=data.biaya.reduce((x,c)=>x+c.nominal,0);ok({total:(+sent.total||0)+n,antre:true})};
   const fail=m=>{done();pulangKirim=false;toast("Gagal mengirim: "+(m||"periksa sinyal internet")+". Data masih ada, coba kirim lagi.","err")};
+  if(antrean().length)return antre();
   fetch(EXEC,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)})
     .then(r=>r.text()).then(t=>{let j=null;try{j=JSON.parse(t)}catch(e){}
       if(j&&!j.ok&&/PIN/i.test(j.error||"")){done();pulangKirim=false;state.pin="";drawDriver();saveDraft();toast("PIN salah atau sudah diganti admin. Masukkan PIN lagi, data tidak hilang.","err");window.scrollTo({top:0});return}
       if(j)return j.ok?ok(j):fail(j.error);
-      fail(/doPost/i.test(t)?"server belum diperbarui (kode 1)":"server menjawab tidak sesuai (kode 2)")})
-    .catch(()=>fail("tidak tersambung ke server (kode 3)"));
+      if(/doPost/i.test(t))return fail("server belum diperbarui (kode 1)");
+      antre()})
+    .catch(antre);
   return true;
 }
 let pulangKirim=false;
@@ -413,7 +463,8 @@ $("save").onclick=()=>{
   kirim("Perubahan terkirim");
 };
 
-drawDriver();drawDur();drawKond();drawKm();drawItems();drawAbsen();ambilJadwal();
+drawDriver();drawDur();drawKond();drawKm();drawItems();drawAbsen();drawAntrean();pulihkan();kirimAntrean();
+fetch(EXEC+"?action=ping").catch(()=>{});
 }
 </script>
 </body>
