@@ -34,6 +34,7 @@ label:first-of-type{margin-top:0}
 input,select,textarea{width:100%;background:var(--field);border:1px solid transparent;border-radius:12px;padding:12px 14px;font-size:16px;min-height:48px;outline:none;transition:border-color .15s}
 input:focus,select:focus,textarea:focus{border-color:var(--or)}
 input::placeholder,textarea::placeholder{color:#6b737b}
+#pin::placeholder{letter-spacing:0;font-size:16px}
 textarea{min-height:96px;resize:vertical}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
 button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:0 16px;font-weight:600;background:var(--field)}
@@ -154,6 +155,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
     <div class="names" id="names"></div>
     <div id="lainBox" class="hide"><label for="driverLain" style="margin-top:12px">Nama driver lain</label><input id="driverLain" placeholder="Tulis nama lengkap" autocomplete="name"></div>
   </section>
+  <section class="card hide" id="pinCard">
+    <h2 id="pinTitle">Masukkan PIN</h2>
+    <input id="pin" inputmode="numeric" maxlength="6" placeholder="PIN 4 angka" autocomplete="off" style="font-size:22px;letter-spacing:.3em;text-align:center" aria-label="PIN">
+    <p class="note" id="pinNote">PIN diberikan oleh admin. Cukup sekali, nanti diingat di HP ini.</p>
+    <div class="two" style="margin-top:12px"><button type="button" id="pinBack">Ganti nama</button><button type="button" class="pri" id="pinGo">Masuk</button></div>
+  </section>
   <section class="card hide" id="meCard">
     <div class="me"><div class="av" id="av"></div><div><small>Driver</small><b id="meName"></b></div><button class="ghost" id="ganti">Ganti</button></div>
   </section>
@@ -248,7 +255,7 @@ const pad=n=>String(n).padStart(2,"0");
 const d0=new Date(),today=`${d0.getFullYear()}-${pad(d0.getMonth()+1)}-${pad(d0.getDate())}`;
 const hm=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
 
-let state={driver:"",kondisi:"",tab:"",tglPulang:"",selesai:false},kmFoto={A:"",B:""},costs=[],sent={key:"",total:0},sending=false;
+let state={driver:"",pin:"",kondisi:"",tab:"",tglPulang:"",selesai:false},kmFoto={A:"",B:""},costs=[],sent={key:"",total:0},sending=false;
 
 /* ---------- render pieces ---------- */
 $("names").innerHTML=DRIVERS.map(d=>`<button type="button" data-n="${d}">${d}</button>`).join("")+`<button type="button" data-n="__lain">Lainnya</button>`;
@@ -258,11 +265,18 @@ $("addk").innerHTML=KAT.map(k=>`<button type="button" data-k="${k}">+ ${k}</butt
 
 function driverName(){return state.driver==="__lain"?$("driverLain").value.trim():state.driver}
 function drawDriver(){
-  const n=driverName(),chosen=state.driver&&state.driver!=="__lain";
+  const n=driverName(),chosen=!!state.driver&&state.driver!=="__lain",masuk=!!n&&!!state.pin;
   document.querySelectorAll("#names button").forEach(b=>b.classList.toggle("on",b.dataset.n===state.driver));
   $("lainBox").classList.toggle("hide",state.driver!=="__lain");
-  $("pick").classList.toggle("hide",!!chosen);
-  $("meCard").classList.toggle("hide",!chosen);
+  const butuhPin=!!state.driver&&!state.pin&&(chosen||state.driver==="__lain");
+  $("pick").classList.toggle("hide",chosen);
+  $("pinCard").classList.toggle("hide",!butuhPin);
+  $("pinTitle").textContent=chosen?"PIN untuk "+n:"PIN driver lain";
+  $("meCard").classList.toggle("hide",!masuk);
+  if(state.driver==="__lain"&&state.pin)$("pick").classList.add("hide");
+  ["main > .dateline","main > .tabs"].forEach(q=>{const el=document.querySelector(q);if(el)el.style.display=masuk?"":"none"});
+  ["pBer","pPul","finCard"].forEach(i=>$(i).style.display=masuk?"":"none");
+  document.querySelector(".foot").style.display=masuk?"":"none";
   if(chosen){$("meName").textContent=n;$("av").textContent=n.charAt(0).toUpperCase()}
 }
 let durLain=false;
@@ -306,17 +320,28 @@ function hitung(){
 }
 
 /* ---------- draft (disimpan di HP) ---------- */
-function saveDraft(){try{const o={driver:state.driver,kondisi:state.kondisi,tglPulang:state.tglPulang,selesai:state.selesai};TXT.forEach(f=>o[f]=$(f).value);localStorage.setItem("gj-draft",JSON.stringify(o))}catch(e){}}
+function saveDraft(){try{const o={driver:state.driver,pin:state.pin,kondisi:state.kondisi,tglPulang:state.tglPulang,selesai:state.selesai};TXT.forEach(f=>o[f]=$(f).value);localStorage.setItem("gj-draft",JSON.stringify(o))}catch(e){}}
 try{const o=JSON.parse(localStorage.getItem("gj-draft")||"{}");
-  state.driver=o.driver||"";$("driverLain").value=o.driverLain||"";
+  state.driver=o.driver||"";state.pin=o.pin||"";$("driverLain").value=o.driverLain||"";
   // Trip yang sudah berangkat tetap dibuka sampai absen pulang, walau sudah ganti hari
   if(o.tanggal===today||(o.jamBer&&!o.selesai)||o.selesai){TXT.forEach(f=>{if(o[f]!=null)$(f).value=o[f]});state.kondisi=o.kondisi||"";state.tglPulang=o.tglPulang||"";state.selesai=!!o.selesai}
 }catch(e){}
 if(!$("tanggal").value)$("tanggal").value=today;
 
 /* ---------- events ---------- */
-$("names").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.driver=b.dataset.n;drawDriver();hitung();saveDraft();ambilJadwal();if(state.driver==="__lain")$("driverLain").focus()});
-$("ganti").onclick=()=>{state.driver="";drawDriver();saveDraft();window.scrollTo({top:0,behavior:"smooth"})};
+$("names").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.driver=b.dataset.n;state.pin="";drawDriver();hitung();saveDraft();if(state.driver==="__lain")$("driverLain").focus();else $("pin").focus()});
+$("pinBack").onclick=()=>{state.driver="";state.pin="";$("pin").value="";drawDriver();saveDraft()};
+$("pin").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"")});
+$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("pinGo").click()});
+$("pinGo").onclick=()=>{const n=driverName(),p=$("pin").value.trim();
+  if(!n){$("pinNote").textContent="Tulis nama driver dulu.";return}
+  if(p.length<4){$("pinNote").textContent="PIN terdiri dari 4 angka.";return}
+  $("pinGo").disabled=true;$("pinNote").textContent="Memeriksa PIN...";
+  const lolos=()=>{$("pinGo").disabled=false;state.pin=p;$("pin").value="";$("pinNote").textContent="PIN diberikan oleh admin. Cukup sekali, nanti diingat di HP ini.";drawDriver();drawAbsen();saveDraft();ambilJadwal()};
+  fetch(EXEC+"?action=cek&driver="+encodeURIComponent(n)+"&pin="+encodeURIComponent(p)).then(r=>r.text()).then(t=>{let j=null;try{j=JSON.parse(t)}catch(e){}
+    if(j&&j.ok===false){$("pinGo").disabled=false;$("pinNote").textContent="PIN salah. Coba lagi atau tanyakan ke admin.";return}
+    lolos()}).catch(()=>{$("pinGo").disabled=false;$("pinNote").textContent="Tidak tersambung. Periksa sinyal lalu coba lagi."})};
+$("ganti").onclick=()=>{state.driver="";state.pin="";drawDriver();saveDraft();window.scrollTo({top:0,behavior:"smooth"})};
 $("durChips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.d==="__lain"){durLain=!durLain;if(!durLain||DUR.includes($("durasi").value))$("durasi").value="";drawDur();if(durLain)$("durasi").focus()}
   else{durLain=false;$("durasi").value=$("durasi").value===b.dataset.d?"":b.dataset.d;drawDur()}saveDraft()});
@@ -328,7 +353,7 @@ $("baru").onclick=()=>{["unit","order","rute","durasi","jamBer","kmAwal","jamPul
   drawDur();drawKond();drawKm();drawItems();drawAbsen();saveDraft();ambilJadwal();window.scrollTo({top:0})};
 let jq="";
 function ambilJadwal(){const n=driverName(),t=$("tanggal").value,k=n+"|"+t;
-  if(!n||!t||$("jamBer").value||state.selesai||jq===k)return;jq=k;
+  if(!n||!state.pin||!t||$("jamBer").value||state.selesai||jq===k)return;jq=k;
   fetch(EXEC+"?action=jadwal&driver="+encodeURIComponent(n)+"&tanggal="+t).then(r=>r.json()).then(j=>{
     if(!j||!j.ok||jq!==k||$("jamBer").value)return;let isi=false;
     if(j.unit&&!$("unit").value){$("unit").value=j.unit;isi=true}
@@ -364,7 +389,7 @@ function kirim(okMsg){
   if(!name){toast(state.driver==="__lain"?"Tulis nama driver dulu.":"Pilih nama driver dulu.","err");window.scrollTo({top:0,behavior:"smooth"});return false}
   if(sending)return false;sending=true;$("save").disabled=true;
   toast("Mengirim...","info");
-  const data={driver:name,kondisi:state.kondisi};
+  const data={driver:name,pin:state.pin,kondisi:state.kondisi};
   ["tanggal","unit","order","rute","durasi","jamBer","jamPul","kegiatan","kendala"].forEach(f=>data[f]=$(f).value.trim());
   ["kmAwal","kmAkhir","saku"].forEach(f=>data[f]=$(f).value?String(num($(f).value)):"");
   data.tglPulang=state.tglPulang;data.fotoKmAwal=kmFoto.A;data.fotoKmAkhir=kmFoto.B;
@@ -374,6 +399,7 @@ function kirim(okMsg){
   const fail=m=>{done();pulangKirim=false;toast("Gagal mengirim: "+(m||"periksa sinyal internet")+". Data masih ada, coba kirim lagi.","err")};
   fetch(EXEC,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)})
     .then(r=>r.text()).then(t=>{let j=null;try{j=JSON.parse(t)}catch(e){}
+      if(j&&!j.ok&&/PIN/i.test(j.error||"")){done();pulangKirim=false;state.pin="";drawDriver();saveDraft();toast("PIN salah atau sudah diganti admin. Masukkan PIN lagi, data tidak hilang.","err");window.scrollTo({top:0});return}
       if(j)return j.ok?ok(j):fail(j.error);
       fail(/doPost/i.test(t)?"server belum diperbarui (kode 1)":"server menjawab tidak sesuai (kode 2)")})
     .catch(()=>fail("tidak tersambung ke server (kode 3)"));
