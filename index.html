@@ -193,7 +193,7 @@ function kirim(okMsg){
   data.kondisi=document.querySelector("input[name=kondisi]:checked")?.value||"";
   data.biaya=costs.filter(c=>+c.nominal>0||c.foto).map(c=>({kat:c.kat,nominal:+c.nominal||0,ket:c.ket||"",foto:c.foto||""}));
   const done=()=>{sending=false;["save","btnBer","btnPul"].forEach(i=>$(i).disabled=false)};
-  const EXEC="https://script.google.com/macros/s/AKfycbx1E99h_P1rUB3fgvf2M0T45chl7cC_tUgaWLs6gPOLahbLbbBH6sXkpjZfr1o_cQAUDA/exec";
+  const EXEC="https://script.google.com/macros/s/AKfycbxuwpiLTA37PpHk3WV7Ezv48ErAlrjSu4glXY1_RFo9Kk56B2GmIz6Wr8A8wj5i22udCQ/exec";
   const ok=r=>{done();sent={key:skey(),total:+(r&&r.total)||0};try{localStorage.setItem("gj-sent",JSON.stringify(sent))}catch(e){}costs=[];drawCosts();saveDraft();st((okMsg||"Laporan terkirim")+". Terima kasih!","ok")};
   const fail=m=>{done();st("Gagal mengirim: "+(m||"periksa sinyal internet")+". Data masih ada di layar, coba kirim lagi.","err")};
   fetch(EXEC,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)})
