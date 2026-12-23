@@ -1,5 +1,5 @@
 // Aplikasi admin PT Gantengnyajatim. Data dan tanda tangan ada di server (Apps Script), bukan di halaman ini.
-const EXEC = ''; // link /exec dari Apps Script
+const EXEC = 'https://script.google.com/macros/s/AKfycbztwE2Xf-h2NkceQTCaCrZe4ZeuaIE4TWUvSyYuDmroBKAAv5UQHJIWQ_Gn2oqcC_Hf/exec'; // link /exec dari Apps Script
 
 const $ = s => document.querySelector(s), isi = $('#isi');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
