@@ -26,9 +26,9 @@ async function minta(aksi, d = {}) {
   return r;
 }
 function pasangAwal(r) {
-  S.pengguna = r.pengguna; S.ttd = r.ttd; S.driver = r.driver;
-  $('#ddriver').innerHTML = r.driver.map(x => `<option value="${esc(x.nama)}">`).join('');
+  S.pengguna = r.pengguna; S.ttd = r.ttd; pasangDriver(r.driver);
 }
+function pasangDriver(d) { S.driver = d; $('#ddriver').innerHTML = d.map(x => `<option value="${esc(x.nama)}">`).join(''); }
 
 // ---------- Masuk ----------
 let namaMasuk = simpanan.get('gj_nama') || '', selesaiMasuk = null;
@@ -138,10 +138,10 @@ async function siapkanPdf(buat, nama, arsipkan) {
 
 // ---------- Menu ----------
 const MENU = [['invoice', 'Invoice', () => daftarInvoice()], ['kuitansi', 'Kuitansi', () => daftarKuitansi()], ['spj', 'SPJ', () => layarSpj(hariIni())],
-  ['tagihan', 'Tagihan', () => layarTagihan()], ['rekap', 'Driver', () => layarRekap()]];
+  ['tagihan', 'Tagihan', () => layarTagihan()], ['rekap', 'Driver', () => boleh('rekap') ? layarRekap() : layarDriver()]];
 const boleh = k => S.pengguna.akses.includes(k);
 function gambarNav() {
-  const m = [['beranda', 'Beranda', menu]].concat(MENU.filter(x => boleh(x[0])));
+  const m = [['beranda', 'Beranda', menu]].concat(MENU.filter(x => boleh(x[0]) || x[0] === 'rekap' && boleh('spj')));
   $('#siapa').textContent = S.pengguna.nama;
   $('#nav').innerHTML = m.map(x => `<button data-k="${x[0]}">${ikon(x[0])}<span>${x[1]}</span></button>`).join('');
   document.querySelectorAll('#nav button').forEach((b, i) => { b.onclick = () => { if (bolehPindah()) m[i][2](); }; });
@@ -339,14 +339,43 @@ function lihatAgen(v) {
   if (b.length) { $('#salin').onclick = () => salin(teksTagihan(v)); siapkanPdf(() => pdfTagihan(v), 'Rekap-Tagihan-' + namaBerkas(v.agen) + '-' + hariIni() + '.pdf'); }
 }
 
-// ---------- Pengeluaran driver ----------
+// ---------- Driver: daftar dan pengeluaran ----------
+const tabDriver = k => boleh('rekap') ? `<div class="pilih d2 tab" id="tab" role="group" aria-label="Bagian driver"><button data-v="rekap" aria-pressed="${k === 'rekap'}">Pengeluaran</button><button data-v="daftar" aria-pressed="${k === 'daftar'}">Daftar driver</button></div>` : '';
+function aturTab() { document.querySelectorAll('#tab button').forEach(b => { b.onclick = () => { if (bolehPindah()) b.dataset.v === 'daftar' ? layarDriver() : layarRekap(); }; }); }
+function layarDriver(v) {
+  layar.aktif = 'rekap';
+  const rid = acak(), d = [...S.driver].sort((a, b) => a.nama.localeCompare(b.nama));
+  buka('Daftar driver', `${tabDriver('daftar')}<div class="belah"><form class="kartu tetap kanan"><h2>${v ? 'Ubah ' + esc(v.nama) : 'Tambah driver'}</h2>
+    <label for="dn">Nama driver</label><input id="dn" value="${v ? esc(v.nama) : ''}" autocomplete="off" maxlength="40">
+    <label for="dh">Nomor HP (WA)</label><input id="dh" type="tel" inputmode="tel" value="${v ? esc(v.hp) : ''}" placeholder="0812 3456 7890" autocomplete="off">
+    <p class="galat" role="alert"></p><button class="pri lebar">${v ? 'Simpan perubahan' : 'Tambah driver'}</button>
+    ${v ? '<div class="aksi"><button type="button" id="batal">Batal</button><button type="button" id="hapus" class="bad">Hapus driver</button></div>' : ''}</form>
+    <div><input class="cari" id="cari" type="search" placeholder="Cari nama atau nomor" aria-label="Cari driver"><div id="hasil"></div></div></div>`, menu);
+  aturTab(); cari(d, x => `<span><b>${esc(x.nama)}</b><small>${esc(x.hp || 'Belum ada nomor')}</small></span><span class="ubah">Ubah</span>`, x => { if (bolehPindah()) layarDriver(x); });
+  const f = isi.querySelector('form');
+  f.onsubmit = e => { e.preventDefault(); proses(f.querySelector('.pri'), async () => {
+    const nama = $('#dn').value.trim(), hp = $('#dh').value.trim();
+    if (!nama || !hp) throw new Error('Isi nama dan nomor HP.');
+    pasangDriver((await mintaBaru('driverSimpan', { lama: v ? v.nama : '', nama, hp, rid: rid + nama + hp })).driver); kabar(nama + (v ? ' diperbarui.' : ' ditambahkan.')); layarDriver();
+  }); };
+  if (v) {
+    $('#batal').onclick = () => layarDriver();
+    $('#hapus').onclick = () => { if (confirm('Hapus ' + v.nama + ' dari daftar driver? SPJ dan laporan lamanya tetap ada.')) proses($('#hapus'), async () => { pasangDriver((await mintaBaru('driverHapus', { nama: v.nama, rid })).driver); kabar(v.nama + ' dihapus dari daftar.'); layarDriver(); }, 'Menghapus...'); };
+  }
+}
+// Perintah yang baru ada di kode server versi terakhir
+async function mintaBaru(aksi, d) {
+  try { return await minta(aksi, d); }
+  catch (e) { throw /tidak dikenal/.test(e.message) ? new Error('Server masih versi lama. Tempel kode terbaru di Apps Script, lalu terapkan sebagai versi baru.') : e; }
+}
+
 function layarRekap(simpan) {
   layar.aktif = 'rekap';
   muat('Pengeluaran driver', menu, () => minta('rekap'), r => {
     const bln = [...new Set(r.trip.map(x => x.tanggal.slice(0, 7)))], dr = [...new Set(r.trip.map(x => x.driver))].sort(), s = simpan || { b: bln[0] || '', d: '' };
-    isi.innerHTML = `<div class="dua sempit"><div><label for="fb" style="margin-top:0">Bulan</label><select id="fb">${bln.map(b => `<option value="${b}">${BLN[+b.slice(5) - 1]} ${b.slice(0, 4)}</option>`).join('')}</select></div><div><label for="fd" style="margin-top:0">Driver</label><select id="fd"><option value="">Semua driver</option>${dr.map(d => `<option>${esc(d)}</option>`).join('')}</select></div></div>
+    isi.innerHTML = `${tabDriver('rekap')}<div class="dua sempit"><div><label for="fb" style="margin-top:0">Bulan</label><select id="fb">${bln.map(b => `<option value="${b}">${BLN[+b.slice(5) - 1]} ${b.slice(0, 4)}</option>`).join('')}</select></div><div><label for="fd" style="margin-top:0">Driver</label><select id="fd"><option value="">Semua driver</option>${dr.map(d => `<option>${esc(d)}</option>`).join('')}</select></div></div>
       <div class="jml" style="margin:20px 0 12px"><span id="nt"></span><span id="tt"></span></div><div id="hasil"></div>`;
-    $('#fb').value = s.b; $('#fd').value = s.d;
+    aturTab(); $('#fb').value = s.b; $('#fd').value = s.d;
     const cocok = x => x.tanggal.startsWith($('#fb').value) && (!$('#fd').value || x.driver === $('#fd').value);
     const g = cari(r.trip, x => `<span><b>${esc(x.driver)}</b><small>${tglP(x.tanggal)}${x.unit ? ', ' + esc(x.unit) : ''}${x.order ? ', ' + esc(x.order) : ''}${x.pulang ? '' : ', belum pulang'}</small></span><em>${rp(x.total)}</em>`, x => lihatTrip(x, { b: $('#fb').value, d: $('#fd').value }), cocok);
     const hit = () => { const t = r.trip.filter(cocok); $('#nt').textContent = t.length + ' trip'; $('#tt').textContent = rp(t.reduce((a, x) => a + x.total, 0)); }; hit();
