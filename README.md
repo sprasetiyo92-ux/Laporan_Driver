@@ -1,3 +1,3 @@
 # Laporan_Driver
-- `admin/`: tampilan aplikasi admin (invoice, kuitansi, SPJ, tagihan, pengeluaran driver). Naikkan `?v=` di `admin/index.html` setiap kali `app.js` atau `dokumen.js` berubah.
-- Akar repo ini: aplikasi laporan driver (driver.gantengnyajatim.com, file `CNAME`).
+- Akar repo: aplikasi laporan driver, https://driver.gantengnyajatim.com (domain dari file `CNAME`, jangan dihapus).
+- `admin/` dan `katalog/` hanya pengalih ke admin.gantengnyajatim.com (repo admin) dan gantengnyajatim.com (repo Katalog).
