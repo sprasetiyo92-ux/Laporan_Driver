@@ -310,11 +310,34 @@ function lihatSpj(v, baru) {
 }
 
 // ---------- Tagihan agen ----------
+const tabTagihan = k => boleh('buku') ? `<div class="pilih d2 tab" id="tab" role="group" aria-label="Bagian tagihan"><button data-v="agen" aria-pressed="${k === 'agen'}">Agen</button><button data-v="buku" aria-pressed="${k === 'buku'}">Investor dan unit</button></div>` : '';
+function aturTabTagihan() { document.querySelectorAll('#tab button').forEach(b => { b.onclick = () => { if (bolehPindah()) b.dataset.v === 'buku' ? layarBuku() : layarTagihan(); }; }); }
+function layarBuku() {
+  layar.aktif = 'tagihan';
+  muat('Investor dan unit', menu, () => mintaBaru('bukuDaftar', {}), r => {
+    isi.innerHTML = tabTagihan('buku') + '<input class="cari" id="cari" type="search" placeholder="Cari nama atau bulan" aria-label="Cari tab"><div id="hasil"></div><p class="ket">Diambil langsung dari sheet Investor dll. Di sini hanya bisa dilihat.</p>';
+    aturTabTagihan(); cari(r.tab, x => `<span><b>${esc(x.nama)}</b></span>`, lihatBuku);
+  });
+}
+function lihatBuku(x) {
+  layar.aktif = 'tagihan';
+  muat(x.nama, layarBuku, () => mintaBaru('bukuBaca', { id: x.id }), ({ buku: v }) => {
+    const n = y => typeof y === 'number' ? rp(y) : esc(y), pendek = s => esc(String(s).replace(/^\w+, /, '').replace(/^0?(\d+) (\p{L}{3})\p{L}* \d{4}$/u, '$1 $2')), u = v.unit, k = v.kas;
+    const ring = v.ringkas.concat(k ? [{ label: 'Kas masuk', nilai: k.masuk }, { label: 'Kas keluar', nilai: k.keluar }, { label: 'Saldo kas', nilai: k.saldo }] : []);
+    const kosong = !u && !k && !v.biaya.length;
+    isi.innerHTML = `${ring.length ? `<div class="kartu"><dl>${ring.map(y => `<dt>${esc(y.label)}</dt><dd class="r ${y.nilai < 0 ? 'bad' : ''}"><b>${rp(y.nilai)}</b></dd>`).join('')}</dl></div>` : ''}
+      ${kosong ? '<p class="ket" style="margin:0">Susunan tab ini belum bisa ditampilkan di aplikasi. Buka langsung di Google Sheets.</p>' : ''}
+      ${u ? `<div class="kartu"><h2>Pemasukan unit</h2><div class="gulir"><table><tr><th>Tanggal</th>${u.kolom.map(y => `<th class="n">${esc(y)}</th>`).join('')}</tr>${u.baris.map(b => `<tr><td style="white-space:nowrap">${pendek(b[0])}</td>${b.slice(1).map(y => `<td class="n ${typeof y === 'number' ? '' : 'redup'}">${n(y)}</td>`).join('')}</tr>`).join('')}${u.total ? `<tr class="tebal"><td>Jumlah</td>${u.total.map(y => `<td class="n">${n(y)}</td>`).join('')}</tr>` : ''}</table></div></div>` : ''}
+      ${v.biaya.length ? `<div class="kartu"><h2>Rincian</h2><table>${v.biaya.map(y => `<tr><td>${esc(y.ket)}</td><td class="n">${n(y.jumlah)}</td></tr>`).join('')}</table></div>` : ''}
+      ${k ? `<div class="kartu"><h2>Catatan kas, terbaru di atas</h2><div class="gulir"><table><tr><th>Tanggal</th><th>Keterangan</th><th class="n">Jumlah</th><th class="n">Saldo</th></tr>${k.baris.map(b => `<tr><td style="white-space:nowrap">${pendek(b.tanggal)}</td><td >${esc(b.ket)}</td><td class="n" ${b.masuk ? 'style="color:var(--ok)"' : ''}>${[b.masuk && '+' + rp(b.masuk), b.keluar && '-' + rp(b.keluar)].filter(Boolean).join('<br>')}</td><td class="n ${b.saldo < 0 ? 'bad' : ''}">${rp(b.saldo)}</td></tr>`).join('')}</table></div>${k.jumlah > k.baris.length ? `<p class="ket">Menampilkan ${k.baris.length} dari ${k.jumlah} catatan.</p>` : ''}</div>` : ''}`;
+    atasAksi('Buka sheet', () => open(v.link, '_blank', 'noopener')); $('#atasAksi button').className = '';
+  });
+}
 function layarTagihan() {
   layar.aktif = 'tagihan';
   muat('Tagihan agen', menu, () => minta('tagihan'), r => {
-    isi.innerHTML = `<div class="belah"><div id="hasil"></div><form class="kartu"><h2>Tambah agen</h2><label for="ag">Nama agen</label><input id="ag" autocomplete="off"><p class="galat" role="alert"></p><button class="lebar">Tambah agen</button></form></div>`;
-    cari(r.agen, x => `<span><b>${esc(x.agen)}</b><small>Tagihan ${rp(x.tagihan)}, dibayar ${rp(x.bayar)}</small></span><em>${rp(x.sisa)}</em>`, lihatAgen);
+    isi.innerHTML = `${tabTagihan('agen')}<div class="belah"><div id="hasil"></div><form class="kartu"><h2>Tambah agen</h2><label for="ag">Nama agen</label><input id="ag" autocomplete="off"><p class="galat" role="alert"></p><button class="lebar">Tambah agen</button></form></div>`;
+    aturTabTagihan(); cari(r.agen, x => `<span><b>${esc(x.agen)}</b><small>Tagihan ${rp(x.tagihan)}, dibayar ${rp(x.bayar)}</small></span><em>${rp(x.sisa)}</em>`, lihatAgen);
     const f = isi.querySelector('form'), rid = acak(); f.onsubmit = e => { e.preventDefault(); proses(f.querySelector('button'), async () => { const n = $('#ag').value.trim(); if (!n) throw new Error('Nama agen belum diisi.'); lihatAgen((await minta('tagihanBaru', { agen: n, rid: rid + n })).agen); }); };
   });
 }
